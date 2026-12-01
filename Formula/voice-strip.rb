@@ -3,11 +3,11 @@ class VoiceStrip < Formula
   homepage "https://github.com/paolomainardi/voice-strip"
   # Release builds from the voice-strip repository: nothing is compiled here.
   if OS.mac?
-    url "https://github.com/paolomainardi/voice-strip/releases/download/v0.7.6/voice-strip-v0.7.6-macos-arm64.tar.gz"
-    sha256 "e2cbe3a54437019185e87f4866723a229e2590e7c5493d36aa5a14f91b7a0595"
+    url "https://github.com/paolomainardi/voice-strip/releases/download/v0.7.7/voice-strip-v0.7.7-macos-arm64.tar.gz"
+    sha256 "908f352cfa599c15f9f40800ab31ea16b4538735170f8e9895ab6a9f901653ad"
   else
-    url "https://github.com/paolomainardi/voice-strip/releases/download/v0.7.6/voice-strip-v0.7.6-linux-x86_64.tar.gz"
-    sha256 "6f2ecb79d332b95f3aeaefb3ec44aa00929f5b4739529bfe2f998efd28017987"
+    url "https://github.com/paolomainardi/voice-strip/releases/download/v0.7.7/voice-strip-v0.7.7-linux-x86_64.tar.gz"
+    sha256 "ce2d044e270794001d7a5a6a2821aff15dbe6c2d19ad96ca7fc3466bb56e5f6a"
   end
   license any_of: ["MIT", "Apache-2.0"]
 
