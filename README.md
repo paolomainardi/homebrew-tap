@@ -10,7 +10,7 @@ Homebrew tap for Voice Strip and other tools by Paolo Mainardi
 ```bash
 brew install paolomainardi/tap/birdcp
 birdcp login             # once on each device
-birdcp service install   # once on each device, and after each upgrade
+birdcp service install   # once on each device
 ```
 
 ### voice-strip

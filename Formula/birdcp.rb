@@ -38,9 +38,9 @@ class Birdcp < Formula
         birdcp login
         birdcp service install
 
-      After an upgrade, run `birdcp service install` again to restart the
-      background service with the new version. Before uninstalling the
-      formula, run `birdcp service uninstall`.
+      After an upgrade from 0.1.2 or earlier, run `birdcp service install`
+      again. Later versions restart the background service by themselves.
+      Before uninstalling the formula, run `birdcp service uninstall`.
     EOS
   end
 
