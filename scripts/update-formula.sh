@@ -13,7 +13,9 @@ fail()
   exit 1
 }
 [[ ${version} =~ ^[0-9]+(\.[0-9]+)+$ ]] || fail "not a version: ${version}"
-from=$(sed -nE 's|^ *url "https://github.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/releases/download/v([0-9]+(\.[0-9]+)+)/[A-Za-z0-9_.+-]+"$|\1 \2|p' "${formula}" | sort -u)
+from=$(sed -nE 's|^ *url "https://github.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/releases/download/v([0-9]+(\.[0-9]+)+)/[A-Za-z0-9_.+-]+"$|\1 \2|p' "${formula}")
+[[ $(grep -cE '^ *url "' "${formula}") -eq $(wc -l <<<"${from}") ]] || fail "a url is not a file of a GitHub release"
+from=$(sort -u <<<"${from}")
 [[ $(wc -l <<<"${from}") -eq 1 && -n ${from} ]] || fail "the urls are not all of one release"
 read -r repo current <<<"${from}"
 workflow=$(sed -nE 's|^ *# provenance: ([A-Za-z0-9_./-]+)$|\1|p' "${formula}")
@@ -25,7 +27,6 @@ trap 'rm -rf "$work"' EXIT
 # Only whole versions: 1.2.3 is not a part of 11.2.30.
 sed -E "/^ *url \"/s/([^0-9.])${current//./\\.}([^0-9.]|\.[^0-9])/\1${version}\2/g; /^  revision [0-9]+$/d" "${formula}" >"${work}/formula"
 sed -nE 's|^ *url "(https://github.com/.*)"$|\1|p' "${work}/formula" >"${work}/urls"
-[[ $(wc -l <"${work}/urls") -eq $(grep -cE '^ *url "' "${formula}") ]] || fail "a url is not of a GitHub release"
 
 while IFS= read -r url
 do
