@@ -26,13 +26,14 @@ jobs:
       contents: read
     outputs:
       formulae: ${{ steps.look.outputs.formulae }}
+      failed: ${{ steps.look.outputs.failed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - id: look
         run: |
-          formulae=$(scripts/outdated.sh "$ALL")
+          formulae=$(scripts/outdated.sh "$ALL") || echo "failed=true" >> "$GITHUB_OUTPUT"
           echo "formulae=$formulae" | tee -a "$GITHUB_OUTPUT"
         env:
           ALL: ${{ github.event_name == 'pull_request' && '--all' || '' }}
@@ -53,3 +54,15 @@ jobs:
       formula: ${{ matrix.formula.name }}
       version: ${{ matrix.formula.version }}
       push: ${{ github.event_name != 'pull_request' }}
+
+  # Shows a project whose release could not be read, after the others are done.
+  report:
+    needs: [look, update]
+    if: always() && needs.look.outputs.failed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - run: |
+          echo "::error::the look job could not read the release of a project"
+          exit 1

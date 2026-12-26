@@ -24,8 +24,30 @@ env:
   VERSION: ${{ inputs.version }}
 
 jobs:
-  # Runs the new release, so it cannot write to this repository.
+  # Writes the formula once: what is tested is what is pushed. It never runs
+  # the release.
+  write:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      formula: ${{ steps.write.outputs.formula }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: write
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          scripts/update-formula.sh "$FORMULA" "$VERSION"
+          git diff
+          echo "formula=$(base64 -w 0 "Formula/$FORMULA.rb")" >> "$GITHUB_OUTPUT"
+
+  # Runs the new release, so it gets no token that can write.
   test:
+    needs: write
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest]
@@ -48,18 +70,17 @@ jobs:
 
       - name: Test the new formula
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TEXT: ${{ needs.write.outputs.formula }}
         run: |
-          scripts/update-formula.sh "$FORMULA" "$VERSION"
-          git diff
+          base64 --decode <<< "$TEXT" > "Formula/$FORMULA.rb"
           brew style "Formula/$FORMULA.rb"
           brew readall --aliases --os=all --arch=all paolomainardi/tap
           brew install "paolomainardi/tap/$FORMULA"
           brew test "paolomainardi/tap/$FORMULA"
 
-  # Makes the same change again and pushes it, without running the release.
+  # Pushes the formula that was tested, without running the release.
   push:
-    needs: test
+    needs: [write, test]
     if: inputs.push
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -71,7 +92,7 @@ jobs:
           ref: main
           fetch-depth: 0
       - env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TEXT: ${{ needs.write.outputs.formula }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -79,11 +100,11 @@ jobs:
           for try in 1 2 3; do
             git fetch origin main
             git reset --hard origin/main
-            if ! git diff --quiet "$GITHUB_SHA" HEAD -- "Formula/$FORMULA.rb" scripts; then
+            if ! git diff --quiet "$GITHUB_SHA" HEAD -- "Formula/$FORMULA.rb"; then
               echo "::error::$FORMULA changed after the test, the next run tries again"
               exit 1
             fi
-            scripts/update-formula.sh "$FORMULA" "$VERSION"
+            base64 --decode <<< "$TEXT" > "Formula/$FORMULA.rb"
             git commit --message "chore($FORMULA): update to $VERSION" "Formula/$FORMULA.rb"
             git push origin HEAD:main && exit 0
             sleep $((try * 5))

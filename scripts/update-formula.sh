@@ -13,21 +13,24 @@ fail()
   exit 1
 }
 [[ ${version} =~ ^[0-9]+(\.[0-9]+)+$ ]] || fail "not a version: ${version}"
-from=$(sed -nE 's|^ *url "https://github.com/([^/]+/[^/]+)/releases/download/v([0-9.]+)/.*|\1 \2|p' "${formula}" | sort -u)
+from=$(sed -nE 's|^ *url "https://github.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/releases/download/v([0-9]+(\.[0-9]+)+)/[A-Za-z0-9_.+-]+"$|\1 \2|p' "${formula}" | sort -u)
 [[ $(wc -l <<<"${from}") -eq 1 && -n ${from} ]] || fail "the urls are not all of one release"
 read -r repo current <<<"${from}"
 workflow=$(sed -nE 's|^ *# provenance: ([A-Za-z0-9_./-]+)$|\1|p' "${formula}")
+[[ $(grep -ciE '^ *# *provenance' "${formula}") -eq $(grep -c . <<<"${workflow}") ]] || fail "the provenance line is not valid"
+[[ $(grep -c '' <<<"${workflow}") -eq 1 ]] || fail "more than one provenance line"
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-sed -E "/^ *url \"https:\/\/github.com\//s|${current//./\\.}|${version}|g; /^  revision [0-9]+$/d" "${formula}" >"${work}/formula"
+# Only whole versions: 1.2.3 is not a part of 11.2.30.
+sed -E "/^ *url \"/s/([^0-9.])${current//./\\.}([^0-9.]|\.[^0-9])/\1${version}\2/g; /^  revision [0-9]+$/d" "${formula}" >"${work}/formula"
 sed -nE 's|^ *url "(https://github.com/.*)"$|\1|p' "${work}/formula" >"${work}/urls"
 [[ $(wc -l <"${work}/urls") -eq $(grep -cE '^ *url "' "${formula}") ]] || fail "a url is not of a GitHub release"
 
 while IFS= read -r url
 do
-  archive=${work}/${url##*/}
-  gh release download "v${version}" --repo "${repo}" --pattern "${url##*/}" --dir "${work}" --clobber </dev/null
+  archive=${work}/download
+  gh release download "v${version}" --repo "${repo}" --pattern "${url##*/}" --output "${archive}" --clobber </dev/null
   if [[ -n ${workflow} ]]
   then
     gh attestation verify "${archive}" --repo "${repo}" --signer-workflow "${repo}/${workflow}" \

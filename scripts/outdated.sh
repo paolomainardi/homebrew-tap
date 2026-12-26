@@ -8,7 +8,7 @@ all=${1-} list='[]' failed=0
 for formula in Formula/*.rb
 do
   name=$(basename "${formula}" .rb)
-  url=$(sed -nE 's|^ *url "https://github.com/([^/]+/[^/]+)/releases/download/v([0-9.]+)/.*|\1 \2|p' "${formula}" | sort -u)
+  url=$(sed -nE 's|^ *url "https://github.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/releases/download/v([0-9]+(\.[0-9]+)+)/[A-Za-z0-9_.+-]+"$|\1 \2|p' "${formula}" | sort -u)
   [[ -n ${url} ]] || continue
   read -r repo current <<<"${url}"
   if ! latest=$(gh release view --repo "${repo}" --json tagName --jq .tagName) || ! [[ ${latest} =~ ^v[0-9]+(\.[0-9]+)+$ ]]
@@ -25,5 +25,5 @@ do
   fi
 done
 echo "${list}"
-# One project without a release does not stop the others.
-[[ ${failed} == 0 || ${list} != '[]' ]]
+# The list is good also when one project failed.
+exit "${failed}"
