@@ -7,7 +7,8 @@
 # usage: scripts/update-formula.sh <formula> <version>
 set -euo pipefail
 name=$1 version=$2 formula=${PWD}/Formula/$1.rb
-fail() {
+fail()
+{
   echo "${name}: $*" >&2
   exit 1
 }

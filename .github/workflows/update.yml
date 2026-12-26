@@ -32,7 +32,7 @@ jobs:
           persist-credentials: false
       - id: look
         run: |
-          formulae=$(scripts/outdated.sh $ALL)
+          formulae=$(scripts/outdated.sh "$ALL")
           echo "formulae=$formulae" | tee -a "$GITHUB_OUTPUT"
         env:
           ALL: ${{ github.event_name == 'pull_request' && '--all' || '' }}
