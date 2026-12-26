@@ -4,6 +4,7 @@ class Birdcp < Formula
   license "Apache-2.0"
 
   # Release builds from the birdcp repository: nothing is compiled here.
+  # provenance: .github/workflows/release.yml
   on_macos do
     on_arm do
       url "https://github.com/paolomainardi/birdcp/releases/download/v0.2.0/birdcp_0.2.0_darwin_arm64.tar.gz"

@@ -1,0 +1,112 @@
+name: update a formula
+
+on:
+  workflow_call:
+    inputs:
+      formula:
+        type: string
+        required: true
+      version:
+        type: string
+        required: true
+      push:
+        type: boolean
+        required: true
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash -euo pipefail {0}
+
+env:
+  FORMULA: ${{ inputs.formula }}
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  # Writes the formula once: what is tested is what is pushed. It never runs
+  # the release.
+  write:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      formula: ${{ steps.write.outputs.formula }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: write
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          scripts/update-formula.sh "$FORMULA" "$VERSION"
+          git diff
+          echo "formula=$(base64 -w 0 "Formula/$FORMULA.rb")" >> "$GITHUB_OUTPUT"
+
+  # Runs the new release, so it gets no token that can write.
+  test:
+    needs: write
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Set up Homebrew
+        uses: Homebrew/actions/setup-homebrew@eb02c69dbabdb66ff183c614f4ce7ab3c077592c # 2026.10.12.1
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      # The same system library as in the tests of this tap.
+      - name: Install PipeWire library
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libpipewire-0.3-0t64
+
+      - name: Test the new formula
+        env:
+          TEXT: ${{ needs.write.outputs.formula }}
+        run: |
+          base64 --decode <<< "$TEXT" > "Formula/$FORMULA.rb"
+          brew style "Formula/$FORMULA.rb"
+          brew readall --aliases --os=all --arch=all paolomainardi/tap
+          brew install "paolomainardi/tap/$FORMULA"
+          brew test "paolomainardi/tap/$FORMULA"
+
+  # Pushes the formula that was tested, without running the release.
+  push:
+    needs: [write, test]
+    if: inputs.push
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - env:
+          TEXT: ${{ needs.write.outputs.formula }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Another formula can be pushed at the same time.
+          for try in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            if ! git diff --quiet "$GITHUB_SHA" HEAD -- "Formula/$FORMULA.rb"; then
+              echo "::error::$FORMULA changed after the test, the next run tries again"
+              exit 1
+            fi
+            base64 --decode <<< "$TEXT" > "Formula/$FORMULA.rb"
+            git commit --message "chore($FORMULA): update to $VERSION" "Formula/$FORMULA.rb"
+            git push origin HEAD:main && exit 0
+            sleep $((try * 5))
+          done
+          exit 1
