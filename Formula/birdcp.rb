@@ -10,23 +10,23 @@ class Birdcp < Formula
   # provenance: .github/workflows/release.yml
   on_macos do
     on_arm do
-      url "https://github.com/paolomainardi/birdcp/releases/download/v0.2.0/birdcp_0.2.0_darwin_arm64.tar.gz"
-      sha256 "3f3fa8daf35b644c0d8928ad985aa98a2dd7b61a7b7b22e10290947c22163ff1"
+      url "https://github.com/paolomainardi/birdcp/releases/download/v0.3.0/birdcp_0.3.0_darwin_arm64.tar.gz"
+      sha256 "8f75851895c62faa506b7385f5c882819a083d717f7e76ab611dfe69658645b0"
     end
     on_intel do
-      url "https://github.com/paolomainardi/birdcp/releases/download/v0.2.0/birdcp_0.2.0_darwin_amd64.tar.gz"
-      sha256 "53080d493795e16a2f6ad13a703579ebbaab78f0371a0dcb63854a54d2f5dc79"
+      url "https://github.com/paolomainardi/birdcp/releases/download/v0.3.0/birdcp_0.3.0_darwin_amd64.tar.gz"
+      sha256 "aa2b32223c7fc2a467e0a5880742ef1fd3eff273a0fa9d925c6850051c3e36ef"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/paolomainardi/birdcp/releases/download/v0.2.0/birdcp_0.2.0_linux_arm64.tar.gz"
-      sha256 "686d96c111b5851b1b401598583efb5b02106b269983923d0d98b86fceea52bf"
+      url "https://github.com/paolomainardi/birdcp/releases/download/v0.3.0/birdcp_0.3.0_linux_arm64.tar.gz"
+      sha256 "de9081c5d9832706a497687194415ef284cb2a6ca65b0454c981cc8cf2f46c4b"
     end
     on_intel do
-      url "https://github.com/paolomainardi/birdcp/releases/download/v0.2.0/birdcp_0.2.0_linux_amd64.tar.gz"
-      sha256 "c6e149d464232c4a288394e74708580641ca2bce351394ecc0fa5721906ba4b1"
+      url "https://github.com/paolomainardi/birdcp/releases/download/v0.3.0/birdcp_0.3.0_linux_amd64.tar.gz"
+      sha256 "1b9e0efa834e06cbf8b5072e6393f04aee0fdfb6075ea2e6cc6256b8e1207554"
     end
   end
 
