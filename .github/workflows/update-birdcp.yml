@@ -5,7 +5,7 @@ name: update birdcp
 # they come from and tests the formula on Linux.
 on:
   schedule:
-    - cron: "17 * * * *"
+    - cron: "43 */8 * * *"
   workflow_dispatch:
 
 permissions: {}
