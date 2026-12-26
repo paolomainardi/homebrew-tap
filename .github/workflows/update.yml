@@ -1,0 +1,55 @@
+name: update
+
+# Publishes the new releases of every project in this tap. The formulae say what
+# to look at, so a new one needs no change here.
+on:
+  schedule:
+    - cron: "43 */8 * * *"
+  workflow_dispatch:
+  # Tests the update itself with the versions that are here, without a push.
+  pull_request:
+    paths:
+      - .github/workflows/update*.yml
+      - scripts/**
+
+permissions: {}
+
+concurrency:
+  group: update-${{ github.ref }}
+
+jobs:
+  look:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      formulae: ${{ steps.look.outputs.formulae }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: look
+        run: |
+          formulae=$(scripts/outdated.sh $ALL)
+          echo "formulae=$formulae" | tee -a "$GITHUB_OUTPUT"
+        env:
+          ALL: ${{ github.event_name == 'pull_request' && '--all' || '' }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  update:
+    needs: look
+    if: needs.look.outputs.formulae != '[]'
+    strategy:
+      # A formula that fails does not stop the others.
+      fail-fast: false
+      matrix:
+        formula: ${{ fromJSON(needs.look.outputs.formulae) }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/update-formula.yml
+    with:
+      formula: ${{ matrix.formula.name }}
+      version: ${{ matrix.formula.version }}
+      push: ${{ github.event_name != 'pull_request' }}
