@@ -1,7 +1,10 @@
 class Birdcp < Formula
-  desc "Copy files between your own NetBird devices, like scp"
+  desc "Send files and sync folders between your own NetBird devices"
   homepage "https://github.com/paolomainardi/birdcp"
   license "Apache-2.0"
+
+  # `birdcp sync` runs it.
+  depends_on "syncthing"
 
   # Release builds from the birdcp repository: nothing is compiled here.
   # provenance: .github/workflows/release.yml
