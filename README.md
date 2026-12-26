@@ -5,7 +5,7 @@ Homebrew tap for Voice Strip and other tools by Paolo Mainardi
 
 ### birdcp
 
-[birdcp](https://github.com/paolomainardi/birdcp) copies files between your own NetBird devices, like `scp`. It installs the release build on macOS and Linux, for Intel and ARM.
+[birdcp](https://github.com/paolomainardi/birdcp) copies files between your own NetBird devices, like `scp`. It installs the release build on macOS and Linux, for Intel and ARM. New releases arrive in this tap within about an hour.
 
 ```bash
 brew install paolomainardi/tap/birdcp

@@ -1,0 +1,84 @@
+name: update birdcp
+
+# Publishes each new birdcp release in this tap. Homebrew installs the archives
+# that birdcp already built and tested on macOS and Linux, so this checks where
+# they come from and tests the formula on Linux.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: update-birdcp
+
+defaults:
+  run:
+    shell: bash -euo pipefail {0}
+
+jobs:
+  # Runs birdcp, so it cannot write to this repository.
+  test:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Look for a newer release
+        id: release
+        run: |
+          latest=$(gh release view --repo paolomainardi/birdcp --json tagName --jq .tagName)
+          [[ $latest =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::unexpected release $latest"; exit 1; }
+          formula=$(gh api "repos/$GITHUB_REPOSITORY/contents/Formula/birdcp.rb" -H "Accept: application/vnd.github.raw")
+          current=$(grep -oE 'download/v[0-9.]+/' <<< "$formula" | head -n 1 | tr -dc '0-9.')
+          newest=$(printf '%s\n' "$current" "${latest#v}" | sort -V | tail -n 1)
+          echo "here: $current, released: ${latest#v}"
+          if [ "$newest" != "$current" ]; then
+            echo "version=$newest" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Homebrew
+        if: steps.release.outputs.version
+        uses: Homebrew/actions/setup-homebrew@eb02c69dbabdb66ff183c614f4ce7ab3c077592c # 2026.10.12.1
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Test the new formula
+        if: steps.release.outputs.version
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          scripts/update-birdcp.sh "$VERSION"
+          git diff
+          brew style Formula/birdcp.rb
+          brew readall --aliases --os=all --arch=all paolomainardi/tap
+          brew install paolomainardi/tap/birdcp
+          brew test paolomainardi/tap/birdcp
+
+  # Makes the same change again and pushes it, without running birdcp.
+  push:
+    needs: test
+    if: needs.test.outputs.version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      # The commit that was tested: if main moved on, the push is refused and the
+      # next run tries again.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          scripts/update-birdcp.sh "$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --message "chore(birdcp): update to $VERSION" Formula/birdcp.rb
+          git push origin HEAD:main
+        env:
+          VERSION: ${{ needs.test.outputs.version }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
